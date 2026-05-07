@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS News & World Clock</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 153, 0, 0.3);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: #ff9900;
+            margin-bottom: 0.3rem;
+        }
+
+        header p {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Clock & Weather Section */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .city-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .city-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .city-card .city-name {
+            font-size: 1.1rem;
+            color: #ff9900;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .city-card .time {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #fff;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .city-card .date {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin-bottom: 0.8rem;
+        }
+
+        .city-card .weather {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-top: 0.8rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .city-card .weather-icon {
+            font-size: 2rem;
+        }
+
+        .city-card .weather-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .city-card .temperature {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .city-card .weather-desc {
+            font-size: 0.8rem;
+            color: #aaa;
+            text-transform: capitalize;
+        }
+
+        .city-card .weather-details {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 0.3rem;
+        }
+
+        /* News Section */
+        .news-section h2 {
+            font-size: 1.5rem;
+            color: #ff9900;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .news-section .update-info {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 1.5rem;
+        }
+
+        .news-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .news-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .news-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 153, 0, 0.3);
+        }
+
+        .news-item a {
+            text-decoration: none;
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 500;
+            line-height: 1.4;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .news-item a:hover {
+            color: #ff9900;
+        }
+
+        .news-item .news-meta {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .news-item .news-description {
+            font-size: 0.9rem;
+            color: #bbb;
+            margin-top: 0.5rem;
+            line-height: 1.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #888;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ff9900;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            color: #ff6b6b;
+            font-size: 0.9rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AWS News & World Clock</h1>
+        <p>Latest AWS news updated hourly | Live weather & time for NYC, London, Tokyo</p>
+    </header>
+
+    <div class="container">
+        <div class="news-section">
+            <h2>Latest AWS News</h2>
+            <div class="update-info">Last updated: <span id="news-updated">Loading...</span> | Updates every hour</div>
+            <div class="news-list" id="news-list">
+                <div class="loading">Fetching latest AWS news</div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="city-card" id="card-nyc">
+                <div class="city-name">New York City</div>
+                <div class="time" id="time-nyc">--:--:--</div>
+                <div class="date" id="date-nyc">Loading...</div>
+                <div class="weather" id="weather-nyc">
+                    <span class="weather-icon">--</span>
+                    <div class="weather-info">
+                        <span class="temperature">--</span>
+                        <span class="weather-desc">Loading weather...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="city-card" id="card-london">
+                <div class="city-name">London</div>
+                <div class="time" id="time-london">--:--:--</div>
+                <div class="date" id="date-london">Loading...</div>
+                <div class="weather" id="weather-london">
+                    <span class="weather-icon">--</span>
+                    <div class="weather-info">
+                        <span class="temperature">--</span>
+                        <span class="weather-desc">Loading weather...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="city-card" id="card-tokyo">
+                <div class="city-name">Tokyo</div>
+                <div class="time" id="time-tokyo">--:--:--</div>
+                <div class="date" id="date-tokyo">Loading...</div>
+                <div class="weather" id="weather-tokyo">
+                    <span class="weather-icon">--</span>
+                    <div class="weather-info">
+                        <span class="temperature">--</span>
+                        <span class="weather-desc">Loading weather...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Weather data from Open-Meteo API | News from AWS RSS Feed | Built with Kiro</p>
+    </footer>
+
+    <script>
+        // ===== LIVE CLOCKS =====
+        const cities = [
+            { id: 'nyc', timezone: 'America/New_York' },
+            { id: 'london', timezone: 'Europe/London' },
+            { id: 'tokyo', timezone: 'Asia/Tokyo' }
+        ];
+
+        function updateClocks() {
+            const now = new Date();
+            cities.forEach(city => {
+                const timeStr = now.toLocaleTimeString('en-US', {
+                    timeZone: city.timezone,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                });
+                const dateStr = now.toLocaleDateString('en-US', {
+                    timeZone: city.timezone,
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                document.getElementById(`time-${city.id}`).textContent = timeStr;
+                document.getElementById(`date-${city.id}`).textContent = dateStr;
+            });
+        }
+
+        updateClocks();
+        setInterval(updateClocks, 1000);
+
+        // ===== WEATHER (Open-Meteo - no API key needed) =====
+        const weatherLocations = [
+            { id: 'nyc', lat: 40.7128, lon: -74.0060 },
+            { id: 'london', lat: 51.5074, lon: -0.1278 },
+            { id: 'tokyo', lat: 35.6762, lon: 139.6503 }
+        ];
+
+        const weatherCodes = {
+            0: { icon: '☀️', desc: 'Clear sky' },
+            1: { icon: '🌤️', desc: 'Mainly clear' },
+            2: { icon: '⛅', desc: 'Partly cloudy' },
+            3: { icon: '☁️', desc: 'Overcast' },
+            45: { icon: '🌫️', desc: 'Foggy' },
+            48: { icon: '🌫️', desc: 'Depositing rime fog' },
+            51: { icon: '🌦️', desc: 'Light drizzle' },
+            53: { icon: '🌦️', desc: 'Moderate drizzle' },
+            55: { icon: '🌧️', desc: 'Dense drizzle' },
+            61: { icon: '🌧️', desc: 'Slight rain' },
+            63: { icon: '🌧️', desc: 'Moderate rain' },
+            65: { icon: '🌧️', desc: 'Heavy rain' },
+            71: { icon: '🌨️', desc: 'Slight snow' },
+            73: { icon: '🌨️', desc: 'Moderate snow' },
+            75: { icon: '❄️', desc: 'Heavy snow' },
+            77: { icon: '🌨️', desc: 'Snow grains' },
+            80: { icon: '🌦️', desc: 'Slight showers' },
+            81: { icon: '🌧️', desc: 'Moderate showers' },
+            82: { icon: '🌧️', desc: 'Violent showers' },
+            85: { icon: '🌨️', desc: 'Slight snow showers' },
+            86: { icon: '❄️', desc: 'Heavy snow showers' },
+            95: { icon: '⛈️', desc: 'Thunderstorm' },
+            96: { icon: '⛈️', desc: 'Thunderstorm with hail' },
+            99: { icon: '⛈️', desc: 'Thunderstorm with heavy hail' }
+        };
+
+        async function fetchWeather() {
+            for (const loc of weatherLocations) {
+                try {
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&temperature_unit=fahrenheit`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    const current = data.current;
+                    const code = current.weather_code;
+                    const weather = weatherCodes[code] || { icon: '🌡️', desc: 'Unknown' };
+
+                    const weatherEl = document.getElementById(`weather-${loc.id}`);
+                    weatherEl.innerHTML = `
+                        <span class="weather-icon">${weather.icon}</span>
+                        <div class="weather-info">
+                            <span class="temperature">${Math.round(current.temperature_2m)}°F</span>
+                            <span class="weather-desc">${weather.desc}</span>
+                            <span class="weather-details">Humidity: ${current.relative_humidity_2m}% | Wind: ${Math.round(current.wind_speed_10m)} km/h</span>
+                        </div>
+                    `;
+                } catch (err) {
+                    console.error(`Weather fetch error for ${loc.id}:`, err);
+                    document.getElementById(`weather-${loc.id}`).innerHTML = `
+                        <div class="weather-info">
+                            <span class="weather-desc">Weather unavailable</span>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        fetchWeather();
+        // Refresh weather every 10 minutes
+        setInterval(fetchWeather, 10 * 60 * 1000);
+
+        // ===== AWS NEWS (via RSS-to-JSON proxy) =====
+        const AWS_RSS_URL = 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Faws.amazon.com%2Fabout-aws%2Fwhats-new%2Frecent%2Ffeed%2F';
+
+        async function fetchNews() {
+            const newsListEl = document.getElementById('news-list');
+            try {
+                const res = await fetch(AWS_RSS_URL);
+                const data = await res.json();
+
+                if (data.status === 'ok' && data.items && data.items.length > 0) {
+                    const newsHtml = data.items.slice(0, 15).map(item => {
+                        const pubDate = new Date(item.pubDate).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                        });
+                        // Strip HTML tags from description
+                        const desc = item.description
+                            ? item.description.replace(/<[^>]*>/g, '').substring(0, 200)
+                            : '';
+                        return `
+                            <div class="news-item">
+                                <a href="${item.link}" target="_blank" rel="noopener">${item.title}</a>
+                                <div class="news-meta">${pubDate}</div>
+                                ${desc ? `<div class="news-description">${desc}...</div>` : ''}
+                            </div>
+                        `;
+                    }).join('');
+
+                    newsListEl.innerHTML = newsHtml;
+                    document.getElementById('news-updated').textContent = new Date().toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                } else {
+                    throw new Error('No news items returned');
+                }
+            } catch (err) {
+                console.error('News fetch error:', err);
+                newsListEl.innerHTML = `
+                    <div class="error">
+                        Unable to fetch AWS news. Will retry in 1 hour.<br>
+                        <small>Error: ${err.message}</small>
+                    </div>
+                `;
+            }
+        }
+
+        fetchNews();
+        // Refresh news every hour
+        setInterval(fetchNews, 60 * 60 * 1000);
+    </script>
+</body>
+</html>
